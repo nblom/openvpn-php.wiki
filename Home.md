@@ -10,12 +10,12 @@ Installing VirtualBox and FreeBSD
 
 Install the app, you know, continue, continue, agree, continue, install etc.
 
-[Detailed step by step instructions for installing virtualbox](install-virtualbox.md)
+[Detailed step by step instructions for installing virtualbox](Virtualbox-installation)
 
 Installation
 ------------
 
-[Detailed step by step instructions for installing FreeBSD in the Virtualbox VM](install-freebsd.md)
+[Detailed step by step instructions for installing FreeBSD in the Virtualbox VM](FreeBSD-installation)
 
 
 Configuration in freebsd
