@@ -1,150 +1,43 @@
 Virtualbox
 ------------
 
-Installera Virtualbox och skapa en ny FreeBSD 64 maskin enligt:
+Installing VirtualBox and FreeBSD
 
-Hämta [ftp://ftp.se.freebsd.org/pub/FreeBSD/releases/ISO-IMAGES/10.3/FreeBSD-10.3-RELEASE-amd64-disc1.iso](ftp://ftp.se.freebsd.org/pub/FreeBSD/releases/ISO-IMAGES/10.3/FreeBSD-10.3-RELEASE-amd64-disc1.iso)
+* Download FreeBSD ISO: [ftp://ftp2.se.freebsd.org/pub/FreeBSD/releases/ISO-IMAGES/10.3/FreeBSD-10.3-RELEASE-amd64-disc1.iso](ftp://ftp2.se.freebsd.org/pub/FreeBSD/releases/ISO-IMAGES/10.3/FreeBSD-10.3-RELEASE-amd64-disc1.iso)
+
+* Download VirtualBox from [virtualbox.org](https://www.virtualbox.org/wiki/Downloads)
 
 
-* 1 CPU
-* 1 gb ram
-* 10 gb hdd
-* Byt från NAT nätverk till Bridge.
-* Montera CD med iso fil.
-* Starta den virtuella maskinen.
+Install the app, you know, continue, continue, agree, continue, install etc.
+
+[Detailed step by step instructions for installing virtualbox](install-virtualbox.md)
 
 Installation
 ------------
-När du startar upp FreeBSD från cd, välj följande:
 
-![freebsd00]
+[Detailed step by step instructions for installing FreeBSD in the Virtualbox VM](install-freebsd.md)
 
-saknar skärmdump på alternativet swedish iso
 
-![freebsd01]
-
-Välj ett hostname som du kommer peka i dns. **Glöm inte peka hosname mot externt IP i dnsen**, gör det redan nu för att vara säker.
-
-![freebsd02]
-
-Kryssa ur (med hjälp av mellanslag) games, lib32 och ports.
-
-![freebsd03]
-
-Välj Auto (UFS)
-
-![freebsd04]
-
-Välj Entire Disk
-
-![freebsd05]
-
-Välj GPT
-
-![freebsd06]
-
-Välj Finish
-
-![freebsd07]
-
-Välj Commit
-
-![freebsd08]
-
-Vänta på att installationen går färdigt.
-
-![freebsd09]
-
-Sätt ett root lösenord.
-
-![freebsd10]
-
-Välj det inbyggda nätverksinterfacet.
-
-![freebsd11]
-
-Välj Ja, du vill ha IPv4
-
-![freebsd12]
-
-Välj Nej, du vill inte ha DHCP.
-
-![freebsd13]
-
-Lägg in ett IP manuellt.
-
-![freebsd14]
-
-Säg att du *INTE* vill ha IPv6 (kräver eget /64)
-
-![freebsd15]
-
-Lägg till två namnservar.
-
-![freebsd16]
-
-Välj Nej.
-
-![freebsd17]
-
-Välj Europa.
-
-![freebsd18]
-
-Välj Sweden.
-
-Välj Ja.
-
-![freebsd20]
-
-Välj bort dumdev (du avmarkerar med mellanslag).
-
-![freebsd21]
-
-Välj **Ja**, du vill lägga till en användare (annars kan du inte logga in på ssh)
-
-![freebsd22]
-
-Fyll i uppgifterna, tänk på att lägga till den nya användaren i gruppen **wheel**.
-Sätt lämpligvis samma lösenord som till root.
-
-![freebsd23]
-![freebsd24]
-
-Välj exit.
-
-![freebsd25]
-
-Välj No.
-
-![freebsd26]
-
-Mata ut den virtuella CD:n och välj reboot.
-
-![freebsd27]
-
-Vänta på omstart av systemet.
-
-Konfiguration i freebsd
+Configuration in freebsd
 ------------
-Vi fortsätter i Terminal, med ssh.
+We will continue in Terminal, ssh.
 
 ```
 ssh openvpn@ip
 su
+# Enter password used for root
 freebsd-update fetch install
-# Tryck på enter för more sen q för quit.
+# Press enter for more and then q for quit.
 pkg install -y nano screen bash git openvpn apache24 php56-openssl php56-session php56-gettext mod_php56
 bash
 ```
 
-Autostart i freebsd
-
+Configure freebsd
 ```
 nano /etc/rc.conf
 ```
 
-Lägg till följande längst ner:
+Add the following at the bottom:
 
 ```
 apache24_enable="YES"
@@ -153,49 +46,62 @@ firewall_type="open"
 
 gateway_enable="YES"
 natd_enable="YES"
-natd_interface="em0" # Om ESXi justera till vmx0
+natd_interface="em0" # If ESXi adjust to vmx0 - you should have the interface name noted. Use it here.
 natd_flags="-dynamic -m"
 
 openvpn_enable="YES"
 openvpn_configfile="/usr/local/etc/openvpn/server.conf"
 ```
+## Download git repo
 
-## Hämta git repo
 ```
 rm -fr /usr/local/www/apache24/data/
 git clone https://github.com/nblom/openvpn-php.git /usr/local/www/apache24/data/
 chmod 777 /usr/local/www/apache24/data/
 ```
 
-## Konfigurera apache
+## Configuring Apache
 ```
 cp /usr/local/www/apache24/data/apache.conf /usr/local/etc/apache24/Includes/apache.conf
 service apache24 start
 ```
 
-## Konfigurera openvpn
+## Configure OpenVPN
 ```
 mkdir /usr/local/etc/openvpn/
 cp /usr/local/www/apache24/data/server.conf /usr/local/etc/openvpn/
 openssl dhparam -out /usr/local/etc/openvpn/dh.pem 2048
 ```
 
-Anropa index.php via curl (så skapas rätt filer med rätt behörighet)
+Select language for OpenVPN-PHP
+```
+nano /usr/local/www/apache24/data/config.php
+```
+
+
+Call index.php via curl (to create the right files with the proper permissions)
 
 ```
 curl localhost
 ```
-### Spara lösenordet som genererats!
+### Save password generated!
 
-Flytta sen openvpn filerna och kopiera ca certfikatet.
+Move the OpenVPN files and copy about your certificate.
 
 ```
 mv /usr/local/www/apache24/data/openvpn-server.* /usr/local/etc/openvpn/
 cp /usr/local/www/apache24/data/ca.crt /usr/local/etc/openvpn/
-chmod 600 /usr/local/etc/openvpn/openvpn-server.key 
+chmod 600 /usr/local/etc/openvpn/openvpn-server.key
+chown root /usr/local/etc/openvpn/openvpn-server.key
 ```
 
-Lägg till synkronisering av datum och tid i crontab.
+Now you can copy the apachessl config, so after reboot it will listen to https with your certficate.
+
+```
+cp /usr/local/www/apache24/data/apachessl.conf /usr/local/etc/apache24/Includes/apachessl.conf
+```
+
+Add synchronizing the date and time in the crontab.
 
 ```
 ntpdate ntp1.sth.netnod.se
@@ -203,49 +109,66 @@ nano /etc/crontab
 00      *       *       *       *       root    ntpdate -s ntp1.sth.netnod.se
 ```
 
-Konfigurera OpenVPN
+configure OpenVPN
 
-Justera push "route 192.168.x.0 255.255.255.0"
+Adjust push and or server directives
 ```
 nano /usr/local/etc/openvpn/server.conf
 ```
 
 
-Och slutligen, starta om hela maskinen.
+And finally, reboot the entire machine.
 
 ```
 reboot
+or
+shutdown -h now # if you want to use LaunchDaemon to start Virtualbox headless.
 ```
 
-Brandvägg
+Visiting the webgui
+------------
+Point your browser to https://**your internal ip**
+
+You should see this site, after an alert of course that your certificate is completely inaccurate.
+
+![Login screnshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/openvpn-php1.png?raw=true "Login" =450x)
+
+
+
+Firewall
 ------------
 
-För att openvpn ska fungera behöver du mappa externt ip till internt för **UDP port 1194**
+To OpenVPN to work you need to map the external IP to internally **UDP port 1194**
 
-Exempel i Halon:
+Examples for Halon securityrouter.org:
 
 ```
-pass in quick on wan proto udp to wan port 1194 rdr-to 192.168.0.x label OpenVPN
+pass in quick on wan proto udp to (wan) port 1194 rdr-to 192.168.0.x label OpenVPN
 ```
 
 
-Om du vill starta virtualbox headless.
+If you want to start virtualbox headless.
 ------------
 
-Instruktion behöver kompletteras.
+As root in the Terminal, check so root has registered the VM, otherwise you need to register it.
 
 ```
+sudo -s
 /usr/local/bin/VBoxManage list vms
-/usr/local/bin/VBoxManage registervm path till openvpn.något
+/usr/local/bin/VBoxManage registervm <path to OpenVPN.vbox>
 ```
 
-LaunchDaemon fil för automatiskt start headless:
+![Virtualbox screenshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/virtualbox30.png?raw=true =450x)
+
+LaunchDaemon file for automatic start headless:
 
 ```
 sudo nano /Library/LaunchDaemons/se.lop.virtualbox.openvpn.plist
+sudo chmod 644 /Library/LaunchDaemons/se.lop.virtualbox.openvpn.plist
+sudo launchctl load /Library/LaunchDaemons/se.lop.virtualbox.openvpn.plist
 ```
 
-Lägg in namn om du inte döpte maskinen till "OpenVPN"
+Change the name if you have not named the machine to "OpenVPN"
 
 ```
 <!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -277,33 +200,66 @@ Lägg in namn om du inte döpte maskinen till "OpenVPN"
 </plist>
 ```
 
+Apple Remote Desktop deployment of Tunnelblick
+------------
+
+Click on [Download Latest Stable Release](https://tunnelblick.net/) and mount the downloaded DMG.
+
+Copy Tunnelblick Application to target clients Application folder.
+
+![List screnshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/remotedesktop1.png?raw=true "List of users" =450x)
+
+Send Unix Command *note the escaped space in the path*
+
+```
+mkdir -p ~/Library/Application\ Support/Tunnelblick/Configurations
+```
+
+![List screnshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/remotedesktop2.png?raw=true "List of users" =450x)
+
+Copy configuration from downloaded webgui *note no escaped space in the Place item in path*
+
+```
+~/Library/Application Support/Tunnelblick/Configurations/
+```
+
+![List screnshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/remotedesktop3.png?raw=true "List of users" =450x)
+
+Rename configuration to something more user friendly
+
+```
+mv ~/Library/Application\ Support/Tunnelblick/Configurations/*.ovpn ~/Library/Application\ Support/Tunnelblick/Configurations/CompanyName.ovpn
+```
+
+![List screnshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/remotedesktop4.png?raw=true "List of users" =450x)
 
 
-[freebsd00]: images/freebsd00.png "FreeBSD Install screenshot"
-[freebsd01]: images/freebsd01.png "FreeBSD Install screenshot"
-[freebsd02]: images/freebsd02.png "FreeBSD Install screenshot"
-[freebsd03]: images/freebsd03.png "FreeBSD Install screenshot"
-[freebsd04]: images/freebsd04.png "FreeBSD Install screenshot"
-[freebsd05]: images/freebsd05.png "FreeBSD Install screenshot"
-[freebsd06]: images/freebsd06.png "FreeBSD Install screenshot"
-[freebsd07]: images/freebsd07.png "FreeBSD Install screenshot"
-[freebsd08]: images/freebsd08.png "FreeBSD Install screenshot"
-[freebsd09]: images/freebsd09.png "FreeBSD Install screenshot"
-[freebsd10]: images/freebsd10.png "FreeBSD Install screenshot"
-[freebsd11]: images/freebsd11.png "FreeBSD Install screenshot"
-[freebsd12]: images/freebsd12.png "FreeBSD Install screenshot"
-[freebsd13]: images/freebsd13.png "FreeBSD Install screenshot"
-[freebsd14]: images/freebsd14.png "FreeBSD Install screenshot"
-[freebsd15]: images/freebsd15.png "FreeBSD Install screenshot"
-[freebsd16]: images/freebsd16.png "FreeBSD Install screenshot"
-[freebsd17]: images/freebsd17.png "FreeBSD Install screenshot"
-[freebsd18]: images/freebsd18.png "FreeBSD Install screenshot"
-[freebsd19]: images/freebsd19.png "FreeBSD Install screenshot"
-[freebsd20]: images/freebsd20.png "FreeBSD Install screenshot"
-[freebsd21]: images/freebsd21.png "FreeBSD Install screenshot"
-[freebsd22]: images/freebsd22.png "FreeBSD Install screenshot"
-[freebsd23]: images/freebsd23.png "FreeBSD Install screenshot"
-[freebsd24]: images/freebsd24.png "FreeBSD Install screenshot"
-[freebsd25]: images/freebsd25.png "FreeBSD Install screenshot"
-[freebsd26]: images/freebsd26.png "FreeBSD Install screenshot"
-[freebsd27]: images/freebsd27.png "FreeBSD Install screenshot"
+
+Tunnelblick configuration on macOS client
+------------
+
+Launch the Tunnelblick app and Click Convert Configurations
+
+![List screnshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/tunnelblick1.png?raw=true "Tunnelblick screenshot" =450x)
+
+Click do not check for change
+
+![List screnshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/tunnelblick2.png?raw=true "Tunnelblick screenshot" =450x)
+
+Check for updates if your want.
+
+![List screnshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/tunnelblick3.png?raw=true "Tunnelblick screenshot" =450x)
+
+Place the icon where you want.
+
+![List screnshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/tunnelblick4.png?raw=true "Tunnelblick screenshot" =450x)
+
+Select VPN Details...
+
+![List screnshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/tunnelblick5.png?raw=true "Tunnelblick screenshot")
+
+Select *Do not set nameservers* under Set DNS.
+
+Also recommend to deselect *Check if apparent public IP address changed after connecting.*
+
+![List screnshot](https://raw.githubusercontent.com/nblom/openvpn-php/master/images/tunnelblick6.png?raw=true "Tunnelblick screenshot" =450x)
